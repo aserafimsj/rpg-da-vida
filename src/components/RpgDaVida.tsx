@@ -17,7 +17,7 @@ import {
   registrarConclusao, limparTudoDoUsuario, contarTudo, idsNoBanco,
 } from "@/lib/gamedb";
 import {
-  Sword, Store, Heart, BarChart3, Crown, Flame, Map,
+  Sword, Store, Heart, BarChart3, Crown, Flame,
   Plus, Minus, Trash2, X, Target, Zap, Volume2, VolumeX, Coins, Check,
   Trophy, Skull, Droplet, Pill, Sun, Moon, Utensils, LogOut, Pencil,
   Gem, PawPrint, Smile, Mail, Bell,
@@ -724,7 +724,7 @@ export default function RpgDaVida({ user, onSignOut }) {
   const supabase = getSupabase();
   const userId = user.id;
   const [data, setData] = useState(null);
-  const [tab, setTab] = useState("vila");
+  const [tab, setTab] = useState("aventura");   // abre no que o jogador veio fazer
   const [pops, setPops] = useState([]);        // popups flutuantes
   const [particles, setParticles] = useState([]);
   const [levelUpBanner, setLevelUpBanner] = useState(null);
@@ -1401,7 +1401,6 @@ export default function RpgDaVida({ user, onSignOut }) {
       {/* conteúdo */}
       <main className="mx-auto w-full max-w-md px-4 pb-28 pt-4">
         <InstallHint />
-        {tab === "vila" && <VillageMap go={setTab} />}
         {tab === "aventura" && (
           <Aventura {...{ data, level, xpInLevel, xpForNext, pct, playerClass, petStage, journeyStage,
             visibleTasks, skippedTasks, quickOnly, setQuickOnly, toggleTask, toggleEtapa, toggleSkip, setFocusMode,
@@ -1420,7 +1419,6 @@ export default function RpgDaVida({ user, onSignOut }) {
         <div style={{ background: C.parch, border: `3px solid ${C.goldDeep}`, boxShadow: "0 -6px 24px rgba(0,0,0,.4)" }}
           className="flex items-center justify-between rounded-2xl px-2 py-2">
           {[
-            { k: "vila", icon: Map, label: "Vila" },
             { k: "aventura", icon: Sword, label: "Missões" },
             { k: "pet", icon: PawPrint, label: "Pet" },
             { k: "avatar", icon: Smile, label: "Avatar" },
@@ -1467,32 +1465,6 @@ function Tag({ children, color }) {
   return <span style={{ background: color, color: "#fff" }} className="rounded-full px-2 py-0.5 text-[11px] font-bold">{children}</span>;
 }
 
-/* ---------- VILA (mapa inicial) ---------- */
-function VillageMap({ go }) {
-  const spots = [
-    { tab: "aventura", label: "Missões", left: 15, top: 10, w: 21, h: 15 },
-    { tab: "loja", label: "Loja", left: 57, top: 7, w: 29, h: 22 },
-    { tab: "pet", label: "Monstro", left: 9, top: 32, w: 25, h: 21 },
-    { tab: "saude", label: "Boticário", left: 67, top: 33, w: 27, h: 20 },
-    { tab: "stats", label: "Torre do Mago", left: 20, top: 65, w: 25, h: 28 },
-  ];
-  return (
-    <div>
-      <div className="font-pixel mb-2 text-center" style={{ color: C.gold, fontSize: 13, textShadow: "1px 1px 0 rgba(0,0,0,.5)" }}>VILA DO HEROI</div>
-      <div style={{ position: "relative", width: "100%" }}>
-        <img src="/vila.jpg" alt="Vila do Herói" style={{ width: "100%", display: "block", borderRadius: 12, border: `3px solid ${C.goldDeep}` }} />
-        {spots.map((s) => (
-          <button key={s.tab} onClick={() => go(s.tab)} aria-label={s.label}
-            style={{ position: "absolute", left: `${s.left}%`, top: `${s.top}%`, width: `${s.w}%`, height: `${s.h}%` }}
-            className="active:scale-95 transition">
-            <span className="font-pixel" style={{ position: "absolute", left: "50%", bottom: "-12px", transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 7, color: "#fff", background: "rgba(20,16,32,.85)", padding: "2px 4px", borderRadius: 3 }}>{s.label}</span>
-          </button>
-        ))}
-      </div>
-      <div className="font-pixel mt-3 text-center" style={{ color: C.inkSoft, fontSize: 8 }}>Toque num predio pra entrar</div>
-    </div>
-  );
-}
 
 /* ---------- AVENTURA (tela principal) ---------- */
 function useInstallState() {
@@ -1537,9 +1509,13 @@ function Aventura({ data, level, xpInLevel, xpForNext, pct, playerClass, petStag
   const tasks = data.tasks || [];
   // Agrupamento dinâmico: segue a ordem escolhida pelo usuário. Categorias
   // desconhecidas caem num grupo de fallback em vez de quebrar a tela.
-  // ATENÇÃO: `Map` aqui é o ÍCONE do lucide-react (importado no topo), não o
-  // Map nativo — usar `new Map()` neste arquivo quebra em runtime. Agrupamos
-  // com um objeto simples de propósito.
+  // Agrupamos com um objeto simples, e não com `new Map()`.
+  //
+  // HISTÓRICO: o lucide-react tem um ícone chamado `Map`. Enquanto ele esteve
+  // importado aqui no topo, ele SOMBREAVA o Map nativo e `new Map()` quebrava
+  // em produção — o build não pegava, por causa do @ts-nocheck. O ícone saiu
+  // junto com a aba Vila, então hoje o perigo não existe. Se algum dia alguém
+  // importar um ícone `Map` de novo, ele volta inteiro.
   const byCat = {};
   visibleTasks.forEach((t) => {
     const k = t.category || "outros";

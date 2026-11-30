@@ -47,8 +47,10 @@ com instruções literais de copiar-e-colar, na ordem exata.
 
 ## Armadilhas deste código (já quebraram produção)
 
-- **`Map` neste projeto é o ícone do `lucide-react`**, importado no topo de
-  `RpgDaVida.tsx`. Usar `new Map()` nesse arquivo quebra em runtime. Use objeto simples.
+- **Nunca importar um ícone chamado `Map` em `RpgDaVida.tsx`.** O `lucide-react` tem um, e
+  enquanto ele esteve importado ali ele **sombreava o `Map` nativo** — `new Map()` quebrava em
+  produção e o build não pegava, por causa do `@ts-nocheck`. O ícone saiu junto com a aba Vila,
+  então hoje o perigo não existe; reimportá-lo o traz de volta inteiro.
 - **`RpgDaVida.tsx` tem `@ts-nocheck`** no topo: o build **não** pega erro de tipo lá.
   Só teste de verdade pega.
 - **O Next cacheia `fetch` por padrão.** Qualquer coisa que consulta a mesma URL repetidas
