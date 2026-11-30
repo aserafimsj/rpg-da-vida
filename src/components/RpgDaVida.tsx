@@ -5,7 +5,6 @@ import React, { useState, useEffect, useRef } from "react";
 import { getSupabase } from "@/lib/supabaseClient";
 import { getDeferred, subscribe as subscribeInstall, doInstall, isStandalone, isIOS } from "@/lib/pwa";
 import { pushSupported, currentSubscription, enablePush, disablePush, sendTestLocal } from "@/lib/push";
-import RoutineDefense from "./RoutineDefense";
 import CriacaoDoHeroi from "./CriacaoDoHeroi";
 import { loadSaveComVersao, persistSave } from "@/lib/save";
 // regras de derivação (nível e atributos) moram em lib/regras: o snapshot do
@@ -341,7 +340,6 @@ const BOSSES = [
 /* ---------- Gemas (moeda de cosméticos) ---------- */
 const GEMS_PER_LEVEL = 5;     // ao subir de nível
 const GEMS_DAY_BONUS = 10;    // ao fechar todas as missões do dia
-const GAME_GEM_DAILY_CAP = 10; // teto de gemas/dia vindas do mini-game
 
 /* ---------- Energia do Pet (estilo Pou) ---------- */
 const ENERGY_DECAY_PER_HOUR = 1.4;   // ~33/dia (ritmo médio: ~3 dias para esvaziar)
@@ -609,6 +607,9 @@ const DEFAULT_DATA = {
   tama: freshTama(),
   hardMode: false,
   hardPenaltyNote: null,
+  // Restos da "Defesa da Rotina", removida. Os campos continuam aqui de
+  // propósito: apagá-los do save seria jogar fora o recorde de quem jogou, e
+  // perder progresso é inaceitável em qualquer hipótese. Ficam quietos.
   gameBest: 0,
   gameGemsToday: null,
   dayBonusDate: null,
@@ -731,7 +732,6 @@ export default function RpgDaVida({ user, onSignOut }) {
   const [bossBanner, setBossBanner] = useState(null);
   const [focusMode, setFocusMode] = useState(false);
   const [quickOnly, setQuickOnly] = useState(false);
-  const [showGame, setShowGame] = useState(false);
   const [toast, setToast] = useState(null);
   const [precisaOnboarding, setPrecisaOnboarding] = useState(false);
   const sound = useSound();
@@ -1231,20 +1231,6 @@ export default function RpgDaVida({ user, onSignOut }) {
     showToast(`${item.emoji} ${item.name} comprado!`);
   };
 
-  // recompensa do mini-game: gemas = ondas limpas, com teto diário
-  const endGame = (wavesCleared) => {
-    const today = dayKey();
-    const g = (data.gameGemsToday && data.gameGemsToday.date === today) ? data.gameGemsToday : { date: today, earned: 0 };
-    const remaining = Math.max(0, GAME_GEM_DAILY_CAP - g.earned);
-    const award = Math.max(0, Math.min(wavesCleared, remaining));
-    update({
-      gems: (data.gems || 0) + award,
-      gameGemsToday: { date: today, earned: g.earned + award },
-      gameBest: Math.max(data.gameBest || 0, wavesCleared),
-    });
-    if (award > 0 && data.soundOn) sound.coin();
-    return award;
-  };
 
   /* ---------- pular / despular (sem culpa, sem punição) ----------
      Pular tira a missão do dia, não dá XP, não conta para a streak e não
@@ -1404,7 +1390,7 @@ export default function RpgDaVida({ user, onSignOut }) {
         {tab === "aventura" && (
           <Aventura {...{ data, level, xpInLevel, xpForNext, pct, playerClass, petStage, journeyStage,
             visibleTasks, skippedTasks, quickOnly, setQuickOnly, toggleTask, toggleEtapa, toggleSkip, setFocusMode,
-            pending, allTasks: todayTasks, update, openGame: () => setShowGame(true) }} />
+            pending, allTasks: todayTasks, update }} />
         )}
         {tab === "loja" && <Loja data={data} buyReward={buyReward} buyCosmetic={buyCosmetic} update={update} />}
         {tab === "pet" && <Pet data={data} tama={tama} tamaCare={tamaCare} pickStarter={pickStarter} update={update} />}
@@ -1439,14 +1425,6 @@ export default function RpgDaVida({ user, onSignOut }) {
         </div>
       </nav>
 
-      {showGame && (
-        <RoutineDefense
-          avatarSrc={level >= AVATAR_SUPREMO_LEVEL ? AVATAR_IMG.supremo : AVATAR_IMG.normal}
-          best={data.gameBest || 0}
-          onRunEnd={endGame}
-          onClose={() => setShowGame(false)}
-        />
-      )}
     </div>
   );
 }
@@ -1498,7 +1476,7 @@ function InstallHint() {
 
 function Aventura({ data, level, xpInLevel, xpForNext, pct, playerClass, petStage, journeyStage,
   visibleTasks, skippedTasks = [], quickOnly, setQuickOnly, toggleTask, toggleEtapa, toggleSkip, setFocusMode,
-  pending, allTasks, update, openGame }) {
+  pending, allTasks, update }) {
   const [adding, setAdding] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
@@ -1590,17 +1568,6 @@ function Aventura({ data, level, xpInLevel, xpForNext, pct, playerClass, petStag
         </div>
       </Panel>
 
-      {/* mini-game */}
-      <button onClick={openGame}
-        style={{ background: `linear-gradient(160deg, ${C.night2}, ${C.night})`, border: `3px solid ${C.gold}`, boxShadow: "0 4px 0 rgba(0,0,0,.25)" }}
-        className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left active:scale-[.98] transition">
-        <span className="text-3xl">🎮</span>
-        <div className="flex-1">
-          <div style={{ color: C.parch }} className="font-serif font-black">Defesa da Rotina</div>
-          <div style={{ color: C.parch2 }} className="text-xs">Defenda a casa do Caos e ganhe gemas 💎</div>
-        </div>
-        <span style={{ color: C.gold }} className="text-xs font-bold">Recorde: {data.gameBest || 0}</span>
-      </button>
 
       {/* aviso de streak quebrada (gentil) */}
       {data.streakBrokenNote && (
